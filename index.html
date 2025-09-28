@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Parqueadero — JPLT</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --bg-1: #e6f0ff;
+      --bg-2: #f8feff;
+      --card: #ffffff;
+      --accent: #2563eb;
+      --accent-2: #06b6d4;
+      --success: #10b981;
+      --danger: #ef4444;
+      --muted: #6b7280;
+      --glass: rgba(255,255,255,0.6);
+    }
+    *{box-sizing:border-box;font-family:Inter,Segoe UI,Arial,sans-serif}
+    body{
+      margin:0;background:linear-gradient(180deg,var(--bg-1),var(--bg-2));
+      padding:28px;color:#0f1724;
+    }
+    .wrap{max-width:1100px;margin:0 auto;}
+    .card{
+      background:var(--card);border-radius:14px;padding:18px;box-shadow:0 8px 30px rgba(2,6,23,0.08);
+      margin-bottom:18px;border:1px solid rgba(2,6,23,0.04);
+    }
+    header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:20px}
+    h1{margin:0;font-size:20px}
+    .sub{color:var(--muted);font-size:13px}
+    .grid{display:grid;grid-template-columns:1fr 380px;gap:18px}
+    @media(max-width:980px){.grid{grid-template-columns:1fr}}
+    .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    input[type=text]{padding:12px;border-radius:10px;border:1px solid rgba(2,6,23,0.06);min-width:220px}
+    select,input[type=datetime-local]{padding:10px;border-radius:10px;border:1px solid rgba(2,6,23,0.06)}
+    button{padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600}
+    .btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:white}
+    .btn-danger{background:var(--danger);color:white}
+    .btn-ghost{background:transparent;border:1px solid rgba(2,6,23,0.06);color:var(--muted)}
+    .status-pill{display:inline-block;padding:8px 10px;border-radius:999px;background:var(--glass);font-weight:700}
+    .vehicle-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
+    .vehicle-card{background:linear-gradient(180deg,rgba(255,255,255,0.8),#fff);padding:12px;border-radius:12px;border:1px solid rgba(2,6,23,0.04);box-shadow:0 6px 18px rgba(2,6,23,0.04);transition:transform .18s}
+    .vehicle-card:hover{transform:translateY(-6px)}
+    .vehicle-card .plate{font-weight:800;color:var(--accent);font-size:18px}
+    .vehicle-meta{color:var(--muted);font-size:13px;margin-top:6px;display:flex;justify-content:space-between;align-items:center}
+    .receipt{font-family:monospace;background:#fbfbfb;padding:12px;border-radius:8px;border:1px dashed rgba(2,6,23,0.06)}
+    .receipt .line{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed rgba(2,6,23,0.03)}
+    .receipt .total{display:flex;justify-content:space-between;padding-top:8px;font-weight:800}
+    footer{font-size:13px;color:var(--muted);text-align:center;margin-top:10px}
+    .history-table{width:100%;border-collapse:collapse;margin-top:8px}
+    .history-table th, .history-table td{padding:8px;border-bottom:1px solid rgba(2,6,23,0.04);text-align:left;font-size:13px}
+    .actions{display:flex;gap:8px;align-items:center}
+    #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#111;color:white;padding:12px 16px;border-radius:10px;box-shadow:0 8px 20px rgba(2,6,23,0.2);visibility:hidden;opacity:0;transition:all .25s}
+    #toast.show{visibility:visible;opacity:1;bottom:40px}
+    .muted{color:var(--muted)}
+    .flex{display:flex;gap:12px;align-items:center}
+    .right{margin-left:auto}
+    .pill{padding:6px 8px;border-radius:8px;background:rgba(2,6,23,0.04);font-weight:700}
+    .small{font-size:13px;padding:6px 8px}
+    .download-link{display:inline-block;padding:8px 12px;border-radius:8px;background:linear-gradient(90deg,#111,#444);color:white;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="card">
+      <div class="brand">
+        <div class="logo">P</div>
+        <div>
+          <h1>Sistema de Parqueadero</h1>
+          <div class="sub">Tarifa: <strong id="tarifaText">$2.000 COP / hora</strong> · Cobro por hora (redondeo hacia arriba)</div>
+        </div>
+      </div>
+      <div class="right muted">Tu Seguridad • Nuestra Prioridad • JPLT</div>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div class="controls" style="flex:1">
+            <input id="plateInput" type="text" placeholder="Ej: ABC123" aria-label="placa">
+            <button id="btnIngresar" class="btn-primary">Ingresar</button>
+            <button id="btnRetirar" class="btn-danger">Retirar</button>
+            <div class="pill">Capacidad: <span id="ocupados">0</span>/<span id="capacidad">10</span></div>
+          </div>
+          <div style="min-width:220px">
+            <div class="muted small">Buscar placa historial</div>
+            <input id="searchHistory" type="text" placeholder="Filtrar historial..." style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(2,6,23,0.06)">
+          </div>
+        </div>
+
+        <div class="muted small" style="margin-top:12px">Vehículos dentro</div>
+        <div id="vehicleList" class="vehicle-list" aria-live="polite">
+          <em class="muted">No hay vehículos estacionados.</em>
+        </div>
+
+        <hr style="margin:16px 0;border:none;border-top:1px dashed rgba(2,6,23,0.06)">
+
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="muted small">Historial (siempre visible)</div>
+          <div class="right actions" style="margin-left:auto">
+            <button id="btnExport" class="btn-ghost small">📥 Exportar CSV</button>
+            <button id="btnClearHistory" class="btn-ghost small">🗑️ Limpiar historial</button>
+          </div>
+        </div>
+
+        <div style="overflow:auto;margin-top:8px">
+          <table class="history-table" id="historyTable">
+            <thead>
+              <tr>
+                <th>Placa</th>
+                <th>Entrada</th>
+                <th>Salida</th>
+                <th>Tiempo</th>
+                <th>Total</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr><td colspan="6" class="muted">Sin registros todavía</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="card">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div>
+            <h3 style="margin:0">Recibo (ticket)</h3>
+            <div class="sub small">Lista para imprimir</div>
+          </div>
+          <div class="right">
+            <div class="status-pill">Tarifa $2.000 / h</div>
+          </div>
+        </div>
+
+        <div id="receiptArea" class="receipt" style="margin-top:12px">
+          <div style="text-align:center;font-weight:800">PARQUEADERO</div>
+          <div class="line"><span>Placa</span><span id="r_plate">—</span></div>
+          <div class="line"><span>Entrada</span><span id="r_entry">—</span></div>
+          <div class="line"><span>Salida</span><span id="r_exit">—</span></div>
+          <div class="line"><span>Tiempo</span><span id="r_time">—</span></div>
+          <div class="line"><span>Tarifa</span><span>$2.000/h</span></div>
+          <div class="total"><span>Total</span><span id="r_total">$0</span></div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <button id="btnPrint" class="btn-primary">🖨️ Imprimir</button>
+          <button id="btnDownloadSingle" class="btn-ghost">📄 Descargar recibo</button>
+        </div>
+
+        <div style="margin-top:18px" class="muted small">
+          Consejos: Usa el campo de placa para ingresar o retirar. El historial queda guardado en tu navegador (localStorage).
+        </div>
+      </aside>
+    </main>
+
+    <footer class="muted small">© 2025 — Sistema de Parqueadero — By Juan Lozada</footer>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const CAPACIDAD = 10;
+    const TARIFA_HORA = 2000;
+    const LS_KEY = 'parking_history_v1';
+    const LS_ACTIVE = 'parking_active_v1';
+
+    let parking = {};
+    let history = [];
+
+    const $ = id => document.getElementById(id);
+    const fmtCurrency = v => '$' + Number(v).toLocaleString('es-CO');
+    const now = () => new Date();
+
+    function formatDuration(ms){
+      let mins = Math.floor(ms / 60000);
+      let hours = Math.floor(mins / 60);
+      mins = mins % 60;
+      if (hours === 0 && mins === 0) return "1 minuto";
+      if (hours === 0) return `${mins} minuto${mins!==1?"s":""}`;
+      if (mins === 0) return `${hours} hora${hours!==1?"s":""}`;
+      return `${hours} hora${hours!==1?"s":""} ${mins} minuto${mins!==1?"s":""}`;
+    }
+
+    function toast(msg, color='#111'){
+      const t = $('toast');
+      t.textContent = msg; t.style.background = color;
+      t.classList.add('show');
+      setTimeout(()=> t.classList.remove('show'), 3000);
+    }
+
+    function loadHistory(){ try{ history = JSON.parse(localStorage.getItem(LS_KEY))||[] }catch(e){history=[]} }
+    function saveHistory(){ localStorage.setItem(LS_KEY, JSON.stringify(history)) }
+    function loadParking(){ try{ parking = JSON.parse(localStorage.getItem(LS_ACTIVE))||{} }catch(e){parking={}} }
+    function saveParking(){ localStorage.setItem(LS_ACTIVE, JSON.stringify(parking)) }
+
+    function updateCapacityUI(){ $('ocupados').textContent = Object.keys(parking).length; $('capacidad').textContent = CAPACIDAD; }
+
+    function renderVehicles(){
+      const container = $('vehicleList');
+      const items = Object.entries(parking);
+      if(items.length === 0){
+        container.innerHTML = '<em class="muted">No hay vehículos estacionados.</em>';
+        return;
+      }
+      container.innerHTML = items.map(([plate, info])=>{
+        const entry = new Date(info);
+        const diff = Date.now()-entry.getTime();
+        return `
+          <div class="vehicle-card" data-plate="${plate}">
+            <div class="plate">${plate}</div>
+            <div class="vehicle-meta">
+              <span class="muted">${entry.toLocaleString()}</span>
+              <span class="pill small">${formatDuration(diff)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHistory(filter=''){
+      const tbody = $('historyBody');
+      const rows = history
+        .filter(r => r.plate.includes(filter.toUpperCase()))
+        .sort((a,b)=> new Date(b.exit) - new Date(a.exit));
+      if(rows.length === 0){
+        tbody.innerHTML = '<tr><td colspan="6" class="muted">Sin registros que mostrar</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map((r, idx)=>{
+        const diff = new Date(r.exit)-new Date(r.entry);
+        return `
+          <tr>
+            <td>${r.plate}</td>
+            <td>${new Date(r.entry).toLocaleString()}</td>
+            <td>${new Date(r.exit).toLocaleString()}</td>
+            <td>${formatDuration(diff)}</td>
+            <td>${fmtCurrency(r.total)}</td>
+            <td>
+              <div class="actions">
+                <button class="btn-ghost small" onclick="printFromHistory(${idx})">🖨️</button>
+                <button class="btn-ghost small" onclick="downloadFromHistory(${idx})">📄</button>
+                <button class="btn-ghost small" onclick="deleteFromHistory(${idx})">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function ingresar(){
+      const plate = $('plateInput').value.trim().toUpperCase();
+      if(!plate){ toast('Ingrese una placa válida', '#ef4444'); return; }
+      if(Object.keys(parking).length >= CAPACIDAD){ toast('Parqueadero lleno', '#ef4444'); return; }
+      if(parking[plate]){ toast('Vehículo ya ingresado', '#ef4444'); return; }
+      parking[plate] = now().toISOString();
+      saveParking();
+      updateCapacityUI(); renderVehicles();
+      toast(`Vehículo ${plate} ingresado`, '#10b981');
+      $('plateInput').value='';
+    }
+
+    function retirar(){
+      const plate = $('plateInput').value.trim().toUpperCase();
+      if(!plate){ toast('Ingrese la placa para retirar', '#ef4444'); return; }
+      if(!parking[plate]){ toast('Vehículo no encontrado', '#ef4444'); return; }
+      const entry = new Date(parking[plate]);
+      const exit = now();
+      const diff = exit - entry;
+      const hours = Math.ceil(diff / (1000*60*60));
+      const total = hours * TARIFA_HORA;
+      const rec = { plate, entry: entry.toISOString(), exit: exit.toISOString(), hours, total };
+      history.push(rec); saveHistory();
+      delete parking[plate]; saveParking();
+      updateCapacityUI(); renderVehicles(); renderHistory($('searchHistory').value || '');
+      fillReceipt(rec);
+      toast(`Vehículo ${plate} retirado — Total ${fmtCurrency(total)}`, '#2563eb');
+      $('plateInput').value='';
+    }
+
+    function fillReceipt(rec){
+      $('r_plate').textContent = rec.plate;
+      $('r_entry').textContent = new Date(rec.entry).toLocaleString();
+      $('r_exit').textContent = new Date(rec.exit).toLocaleString();
+      $('r_time').textContent = formatDuration(new Date(rec.exit)-new Date(rec.entry));
+      $('r_total').textContent = fmtCurrency(rec.total);
+      $('btnPrint').onclick = ()=> printReceipt(rec);
+      $('btnDownloadSingle').onclick = ()=> downloadReceipt(rec);
+    }
+
+    function printReceipt(rec){
+      const html = `
+        <html><head><meta charset="utf-8"><title>Recibo ${rec.plate}</title>
+        <style>body{font-family:monospace;padding:20px} .line{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #ccc} .total{display:flex;justify-content:space-between;padding-top:8px;font-weight:800}</style>
+        </head><body>
+        <div style="text-align:center;font-weight:700">PARQUEADERO</div>
+        <div class="line"><span>Placa</span><span>${rec.plate}</span></div>
+        <div class="line"><span>Entrada</span><span>${new Date(rec.entry).toLocaleString()}</span></div>
+        <div class="line"><span>Salida</span><span>${new Date(rec.exit).toLocaleString()}</span></div>
+        <div class="line"><span>Tiempo</span><span>${formatDuration(new Date(rec.exit)-new Date(rec.entry))}</span></div>
+        <div class="line"><span>Tarifa</span><span>$2.000/h</span></div>
+        <div class="total"><span>Total</span><span>${fmtCurrency(rec.total)}</span></div>
+        </body></html>`;
+      const w=window.open(); w.document.write(html); w.print(); w.close();
+    }
+
+    function downloadReceipt(rec){
+      const lines = [
+        "PARQUEADERO",
+        `Placa: ${rec.plate}`,
+        `Entrada: ${new Date(rec.entry).toLocaleString()}`,
+        `Salida: ${new Date(rec.exit).toLocaleString()}`,
+        `Tiempo: ${formatDuration(new Date(rec.exit)-new Date(rec.entry))}`,
+        "Tarifa: $2.000/h",
+        `Total: ${fmtCurrency(rec.total)}`
+      ];
+      const blob = new Blob([lines.join("\n")], {type:"text/plain"});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+      a.download=`Recibo_${rec.plate}.txt`; a.click();
+    }
+
+    function printFromHistory(idx){ fillReceipt(history[idx]); printReceipt(history[idx]); }
+    function downloadFromHistory(idx){ fillReceipt(history[idx]); downloadReceipt(history[idx]); }
+    function deleteFromHistory(idx){ if(confirm("¿Eliminar este registro?")){ history.splice(idx,1); saveHistory(); renderHistory($('searchHistory').value||''); } }
+
+    function exportCSV(){
+      if(history.length===0){ toast("No hay historial para exportar", "#ef4444"); return; }
+      const lines = [["Placa","Entrada","Salida","Tiempo","Total"]].concat(
+        history.map(r=>[
+          r.plate,
+          new Date(r.entry).toLocaleString(),
+          new Date(r.exit).toLocaleString(),
+          formatDuration(new Date(r.exit)-new Date(r.entry)),
+          r.total
+        ])
+      );
+      const csv = lines.map(r=>r.join(",")).join("\n");
+      const blob = new Blob([csv],{type:"text/csv"});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+      a.download="historial_parqueadero.csv"; a.click();
+    }
+
+    function clearHistory(){ if(confirm("¿Borrar historial completo?")){ history=[]; saveHistory(); renderHistory(); } }
+
+    $('btnIngresar').onclick=ingresar;
+    $('btnRetirar').onclick=retirar;
+    $('btnExport').onclick=exportCSV;
+    $('btnClearHistory').onclick=clearHistory;
+    $('searchHistory').oninput=e=>renderHistory(e.target.value);
+
+    function init(){ loadHistory(); loadParking(); updateCapacityUI(); renderVehicles(); renderHistory(); }
+    init();
+    setInterval(renderVehicles,60000);
+  </script>
+</body>
+</html>
+
+
+
